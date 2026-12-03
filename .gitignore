@@ -22,3 +22,9 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Temporary database testing scripts
+check_user.php
+set_verified.php
+update_roles.php
+verify_emails.php

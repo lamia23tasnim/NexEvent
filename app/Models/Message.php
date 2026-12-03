@@ -19,13 +19,10 @@ class Message extends Model
         'read_at',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'is_read' => 'boolean',
-            'read_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'is_read' => 'boolean',
+        'read_at' => 'datetime',
+    ];
 
     /**
      * Get the sender of the message.

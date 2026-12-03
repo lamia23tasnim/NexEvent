@@ -13,7 +13,14 @@
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                             <div class="flex justify-between items-start">
                                 <div class="flex-1">
-                                    <h3 class="font-semibold text-lg text-gray-900">{{ $registration->event->title }}</h3>
+                                    <div class="flex items-center gap-3">
+                                        <h3 class="font-semibold text-lg text-gray-900">{{ $registration->event->title }}</h3>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                                            style="background-color: {{ $registration->isCancelled() ? '#fee2e2' : '#ecfdf5' }}; color: {{ $registration->isCancelled() ? '#991b1b' : '#065f46' }};">
+                                            {{ ucfirst($registration->status) }}
+                                        </span>
+                                    </div>
+
                                     <p class="text-gray-600 text-sm mt-1">
                                         <strong>Date:</strong> {{ $registration->event->start_date->format('M d, Y H:i') }}
                                     </p>
@@ -33,9 +40,14 @@
                                     <a href="{{ route('registrations.show', $registration) }}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded text-center transition">
                                         View Ticket
                                     </a>
-                                    <a href="{{ route('registrations.confirmCancel', $registration) }}" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded text-center transition">
-                                        Cancel
-                                    </a>
+
+                                    @unless($registration->isCancelled())
+                                        <a href="{{ route('registrations.confirmCancel', $registration) }}" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded text-center transition">
+                                            Cancel
+                                        </a>
+                                    @else
+                                        <div class="text-center text-sm text-gray-600 px-3 py-2 rounded bg-gray-100">Cancelled {{ $registration->cancelled_at ? $registration->cancelled_at->format('M d, Y H:i') : '' }}</div>
+                                    @endunless
                                 </div>
                             </div>
                         </div>

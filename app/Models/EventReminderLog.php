@@ -10,6 +10,8 @@ class EventReminderLog extends Model
 {
     use HasFactory;
 
+    protected $table = 'event_reminder_logs';
+
     protected $fillable = ['event_id', 'when_label', 'sent_at'];
 
     public function event(): BelongsTo

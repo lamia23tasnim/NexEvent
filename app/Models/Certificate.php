@@ -19,12 +19,9 @@ class Certificate extends Model
         'issued_at',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'issued_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'issued_at' => 'datetime',
+    ];
 
     /**
      * Get the event that the certificate is for.

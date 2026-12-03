@@ -81,17 +81,33 @@
                 </div>
 
                 <!-- Important Notes -->
-                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8">
-                    <p class="text-sm text-yellow-800">
-                        <strong>Important:</strong> Please save your ticket ID and QR code. You will need to present this ticket at the event entrance.
-                    </p>
-                </div>
+                @if($registration->isCancelled())
+                    <div class="bg-red-50 border-l-4 border-red-400 p-4 mb-8">
+                        <p class="text-sm text-red-800">
+                            <strong>Cancelled:</strong> This registration was cancelled on {{ $registration->cancelled_at ? $registration->cancelled_at->format('M d, Y H:i') : '—' }}.
+                            @if($registration->notes)
+                                <div class="mt-2 text-sm text-gray-700">Reason: {{ $registration->notes }}</div>
+                            @endif
+                        </p>
+                    </div>
+                @else
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8">
+                        <p class="text-sm text-yellow-800">
+                            <strong>Important:</strong> Please save your ticket ID and QR code. You will need to present this ticket at the event entrance.
+                        </p>
+                    </div>
+                @endif
 
                 <!-- Action Buttons -->
                 <div class="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                    <a href="{{ route('registrations.downloadTicket', $registration) }}" class="flex-1 text-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded transition">
-                        📥 Download Ticket
-                    </a>
+                    @unless($registration->isCancelled())
+                        <a href="{{ route('registrations.downloadTicket', $registration) }}" class="flex-1 text-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded transition">
+                            📥 Download Ticket
+                        </a>
+                    @else
+                        <div class="flex-1 text-center bg-gray-200 text-gray-700 font-semibold py-3 px-4 rounded">Ticket unavailable (cancelled)</div>
+                    @endunless
+
                     <a href="{{ route('events.show', $registration->event) }}" class="flex-1 text-center bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded transition">
                         ← Back to Event
                     </a>

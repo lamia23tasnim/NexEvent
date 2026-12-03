@@ -34,7 +34,7 @@
                     @endif
 
                     @if ($navUser && $navUser->hasRole(\App\Models\User::ROLE_ATTENDEE))
-                        <x-nav-link :href="route('attendee.space')" :active="request()->routeIs('attendee.space')">
+                        <x-nav-link :href="route('registrations.myRegistrations')" :active="request()->routeIs('registrations.*')">
                             {{ __('My Events') }}
                         </x-nav-link>
                     @endif

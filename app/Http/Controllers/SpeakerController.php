@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Speaker;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class SpeakerController extends Controller
 {
@@ -27,8 +28,13 @@ class SpeakerController extends Controller
             'title' => 'nullable|string|max:255',
             'company' => 'nullable|string|max:255',
             'bio' => 'nullable|string',
-            'photo_url' => 'nullable|url',
+            'photo' => 'nullable|image|max:10240',
         ]);
+
+        if ($request->hasFile('photo')) {
+            $path = $request->file('photo')->store('speakers', 'public');
+            $validated['photo_url'] = Storage::disk('public')->url($path);
+        }
 
         Speaker::create($validated);
 
@@ -49,8 +55,13 @@ class SpeakerController extends Controller
             'title' => 'nullable|string|max:255',
             'company' => 'nullable|string|max:255',
             'bio' => 'nullable|string',
-            'photo_url' => 'nullable|url',
+            'photo' => 'nullable|image|max:10240',
         ]);
+
+        if ($request->hasFile('photo')) {
+            $path = $request->file('photo')->store('speakers', 'public');
+            $validated['photo_url'] = Storage::disk('public')->url($path);
+        }
 
         $speaker->update($validated);
 

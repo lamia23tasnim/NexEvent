@@ -157,9 +157,10 @@
                                         </a>
                                     @endif
                                 @endauth
-                                <button onclick="navigator.clipboard.writeText('{{ $event->shareable_link }}'); alert('Link copied!');" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
+                                <button id="share-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
                                     Share Event
                                 </button>
+                                <span id="share-count" class="ml-2 text-sm text-gray-700">({{ $event->shares_count ?? 0 }} shares)</span>
                             </div>
 
                             <!-- Schedule -->
@@ -203,13 +204,63 @@
                                 @endif
                             </div>
 
-                            <!-- Announcements -->
-                            @if($event->announcements && $event->announcements->count() > 0)
-                                <div class="mb-8 border-t pt-8">
-                                    <div class="flex justify-between items-center mb-4">
-                                        <h3 class="text-lg font-semibold text-gray-900">Announcements</h3>
-                                        <a href="{{ route('announcements.index', $event) }}" class="text-indigo-600 hover:text-indigo-800 text-sm">View All</a>
+                            <!-- Resources -->
+                            <div class="mb-8 border-t pt-8">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">Resources</h3>
+                                    <div class="space-x-2">
+                                        <a href="{{ route('events.resources.index', $event) }}" class="text-indigo-600 hover:text-indigo-800 text-sm">View All</a>
+                                        @can('update', $event)
+                                            <a href="{{ route('events.resources.create', $event) }}" class="text-green-600 hover:text-green-800 text-sm">Upload</a>
+                                        @endcan
                                     </div>
+                                </div>
+
+                                @if($event->resources && $event->resources->count() > 0)
+                                    <div class="space-y-3">
+                                        @foreach($event->resources->sortByDesc('created_at')->take(3) as $resource)
+                                            <div class="p-4 bg-gray-50 rounded-lg">
+                                                <div class="flex justify-between items-start">
+                                                    <div>
+                                                        <h4 class="font-semibold">{{ $resource->title }}</h4>
+                                                        @if($resource->description)
+                                                            <p class="text-sm text-gray-600">{{ \Illuminate\Support\Str::limit($resource->description, 150) }}</p>
+                                                        @endif
+                                                        <p class="text-xs text-gray-500 mt-1">Uploaded by {{ $resource->user->name }} · {{ $resource->created_at->diffForHumans() }}</p>
+                                                    </div>
+                                                    <div class="flex items-center space-x-2">
+                                                        <a href="{{ route('events.resources.show', [$event, $resource]) }}" class="text-indigo-600">View</a>
+                                                        <a href="{{ route('events.resources.download', [$event, $resource]) }}" class="text-green-600">Download</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+                                        <p class="text-gray-500">No resources uploaded yet.</p>
+                                        @can('update', $event)
+                                            <a href="{{ route('events.resources.create', $event) }}" class="mt-4 inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded">
+                                                Upload Resource
+                                            </a>
+                                        @endcan
+                                    </div>
+                                @endif
+                            </div>
+
+                            <!-- Announcements -->
+                            <div class="mb-8 border-t pt-8">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">Announcements</h3>
+                                    <div class="space-x-2">
+                                        <a href="{{ route('announcements.index', $event) }}" class="text-indigo-600 hover:text-indigo-800 text-sm">View All</a>
+                                        @can('update', $event)
+                                            <a href="{{ route('announcements.create', $event) }}" class="text-green-600 hover:text-green-800 text-sm">Create</a>
+                                        @endcan
+                                    </div>
+                                </div>
+
+                                @if($event->announcements && $event->announcements->count() > 0)
                                     <div class="space-y-3">
                                         @foreach($event->announcements->sortByDesc('is_important')->sortByDesc('created_at')->take(3) as $announcement)
                                             <div class="p-4 {{ $announcement->is_important ? 'bg-red-50 border-l-4 border-red-500' : 'bg-blue-50 border-l-4 border-blue-500' }} rounded">
@@ -219,8 +270,17 @@
                                             </div>
                                         @endforeach
                                     </div>
-                                </div>
-                            @endif
+                                @else
+                                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+                                        <p class="text-gray-500">No announcements yet.</p>
+                                        @can('update', $event)
+                                            <a href="{{ route('announcements.create', $event) }}" class="mt-4 inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded">
+                                                Create Announcement
+                                            </a>
+                                        @endcan
+                                    </div>
+                                @endif
+                            </div>
 
                             <!-- Registration Section -->
                             <div class="border-t pt-8">
@@ -236,15 +296,41 @@
                                             <a href="{{ route('registrations.confirmCancel', $registration) }}" class="flex-1 text-center bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded transition">
                                                 Cancel Registration
                                             </a>
-                                            @if($event->checkins && $event->checkins->where('attendee_id', auth()->id())->count() > 0)
-                                                <form method="POST" action="{{ route('certificates.generate', $event) }}" class="flex-1">
-                                                    @csrf
-                                                    <button type="submit" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded transition">
-                                                        Get Certificate
-                                                    </button>
-                                                </form>
-                                            @endif
                                         </div>
+
+                                        @php($isCheckedIn = $event->checkins && $event->checkins->where('attendee_id', auth()->id())->count() > 0)
+                                        </div>
+                                        @if(auth()->user()->hasRole(\App\Models\User::ROLE_ORGANIZER) && auth()->id() === $event->organizer_id)
+                                            <div class="mt-6 pt-6 border-t border-gray-200">
+                                                <h4 class="text-sm font-semibold text-gray-900 mb-3">Organizer Actions</h4>
+                                                <div class="flex flex-wrap gap-3">
+                                                    <a href="{{ route('checkin.show', $event) }}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium text-sm">
+                                                        Check In Attendees
+                                                    </a>
+                                                    <a href="{{ route('certificates.list', $event) }}" class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded font-medium text-sm">
+                                                        View Certificates
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        @endif
+
+                                        @if($isRegistered && auth()->check() && auth()->id() !== $event->organizer_id)
+                                            <div class="mt-6 pt-6 border-t border-gray-200">
+                                                <h4 class="text-sm font-semibold text-gray-900 mb-3">Attendee Actions</h4>
+                                                <div class="flex flex-wrap gap-3 items-center">
+                                                    @if($isCheckedIn)
+                                                        <form method="POST" action="{{ route('certificates.generate', $event) }}" class="inline">
+                                                            @csrf
+                                                            <button type="submit" class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded font-medium text-sm">Get Certificate</button>
+                                                        </form>
+                                                    @else
+                                                        <div class="text-sm text-gray-600">You are not checked in yet.</div>
+                                                    @endif
+
+                                                    <a href="{{ route('certificates.my', $event) }}" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded font-medium text-sm">View My Certificate</a>
+                                                </div>
+                                            </div>
+                                        @endif
                                     @else
                                         @if($event->hasAvailableSeats())
                                             <form action="{{ route('registrations.store', $event) }}" method="POST">
@@ -404,5 +490,39 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const btn = document.getElementById('share-btn');
+            if (!btn) return;
+            btn.addEventListener('click', async function() {
+                const link = '{{ $event->shareable_link }}';
+                try {
+                    await navigator.clipboard.writeText(link);
+                    // record the share via POST
+                    await fetch('{{ route('events.share', $event) }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({})
+                    });
+                    // update UI
+                    const countEl = document.getElementById('share-count');
+                    if (countEl) {
+                        // increment displayed count
+                        const match = countEl.textContent.match(/(\d+)/);
+                        let num = match ? parseInt(match[0]) : 0;
+                        num = num + 1;
+                        countEl.textContent = '(' + num + ' shares)';
+                    }
+                    alert('Link copied!');
+                } catch (e) {
+                    alert('Link copied to clipboard (tracking failed)');
+                }
+            });
+        });
+    </script>
 </x-app-layout>
 

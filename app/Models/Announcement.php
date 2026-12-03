@@ -18,12 +18,9 @@ class Announcement extends Model
         'is_important',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'is_important' => 'boolean',
-        ];
-    }
+    protected $casts = [
+        'is_important' => 'boolean',
+    ];
 
     /**
      * Get the event that owns the announcement.

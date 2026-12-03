@@ -38,6 +38,7 @@ class DashboardAnalyticsController extends Controller
         $totalEvents = $events->count();
         $totalRegistrations = 0;
         $totalCheckedIn = 0;
+        $totalCertificatesIssued = 0;
         $totalAttendees = User::where('role', User::ROLE_ATTENDEE)->count();
 
         $eventAnalytics = [];
@@ -45,16 +46,20 @@ class DashboardAnalyticsController extends Controller
         foreach ($events as $event) {
             $registered = $event->getTotalRegisteredCount();
             $checkedIn = $event->getTotalCheckedInCount();
+            $certificatesIssued = DB::table('certificates')->where('event_id', $event->id)->count();
 
             $totalRegistrations += $registered;
             $totalCheckedIn += $checkedIn;
+            $totalCertificatesIssued += $certificatesIssued;
 
             $eventAnalytics[] = [
                 'event' => $event,
                 'registered' => $registered,
                 'checked_in' => $checkedIn,
                 'not_checked_in' => $registered - $checkedIn,
+                'certificates_issued' => $certificatesIssued,
                 'check_in_rate' => $registered > 0 ? round(($checkedIn / $registered) * 100, 2) : 0,
+                'certificate_rate' => $checkedIn > 0 ? round(($certificatesIssued / $checkedIn) * 100, 2) : 0,
             ];
         }
 
@@ -74,11 +79,18 @@ class DashboardAnalyticsController extends Controller
         });
         $recentCheckins = array_slice($recentCheckins, 0, 10);
 
-        return view('analytics.organizer-dashboard', [
+        // Calculate revenue/impact metrics
+        $completionRate = $totalRegistrations > 0 ? round(($totalCheckedIn / $totalRegistrations) * 100, 2) : 0;
+        $certificateCompletionRate = $totalCheckedIn > 0 ? round(($totalCertificatesIssued / $totalCheckedIn) * 100, 2) : 0;
+
+        return view('analytics.organizer-dashboard-enhanced', [
             'totalEvents' => $totalEvents,
             'totalRegistrations' => $totalRegistrations,
             'totalCheckedIn' => $totalCheckedIn,
+            'totalCertificatesIssued' => $totalCertificatesIssued,
             'totalAttendees' => $totalAttendees,
+            'completionRate' => $completionRate,
+            'certificateCompletionRate' => $certificateCompletionRate,
             'eventAnalytics' => $eventAnalytics,
             'upcomingEvents' => $upcomingEvents,
             'recentCheckins' => $recentCheckins,

@@ -25,8 +25,8 @@ class SessionController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'start_time' => 'required|date_format:Y-m-d H:i',
-            'end_time' => 'required|date_format:Y-m-d H:i|after:start_time',
+            'start_time' => 'required|date',
+            'end_time' => 'required|date|after:start_time',
             'location' => 'nullable|string|max:255',
             'speakers' => 'nullable|array',
             'speakers.*' => 'nullable|exists:speakers,id',
@@ -61,8 +61,8 @@ class SessionController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'start_time' => 'required|date_format:Y-m-d H:i',
-            'end_time' => 'required|date_format:Y-m-d H:i|after:start_time',
+            'start_time' => 'required|date',
+            'end_time' => 'required|date|after:start_time',
             'location' => 'nullable|string|max:255',
             'speakers' => 'nullable|array',
             'speakers.*' => 'nullable|exists:speakers,id',

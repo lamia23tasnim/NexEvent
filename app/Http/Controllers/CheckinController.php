@@ -92,6 +92,44 @@ class CheckinController extends Controller
     }
 
     /**
+     * Allow an authenticated attendee to check themselves in for an event.
+     */
+    public function selfCheckin(Event $event, Request $request): RedirectResponse
+    {
+        $user = auth()->user();
+
+        // Ensure the user is registered
+        $registration = $event->registrations()
+            ->where('attendee_id', $user->id)
+            ->first();
+
+        if (!$registration) {
+            return back()->with('error', 'You are not registered for this event.');
+        }
+
+        // Check if attendee is already checked in
+        $existingCheckin = EventCheckin::where('event_id', $event->id)
+            ->where('attendee_id', $user->id)
+            ->first();
+
+        if ($existingCheckin) {
+            return back()->with('warning', 'You are already checked in.');
+        }
+
+        // Create check-in record
+        EventCheckin::create([
+            'event_id' => $event->id,
+            'attendee_id' => $user->id,
+            'checked_in_by' => $user->id,
+            'checked_in_at' => now(),
+            'check_in_method' => 'self',
+            'notes' => $request->input('notes') ?? null,
+        ]);
+
+        return back()->with('success', 'You have been checked in successfully.');
+    }
+
+    /**
      * Undo check-in for an attendee.
      */
     public function undoCheckin(Event $event, int $attendeeId): RedirectResponse

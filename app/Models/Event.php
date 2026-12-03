@@ -30,13 +30,10 @@ class Event extends Model
         'invite_code',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'start_date' => 'datetime',
-            'end_date' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'start_date' => 'datetime',
+        'end_date' => 'datetime',
+    ];
 
     /**
      * Get the organizer of the event.
@@ -151,6 +148,14 @@ class Event extends Model
     public function resources(): HasMany
     {
         return $this->hasMany(EventResource::class);
+    }
+
+    /**
+     * Get shares for this event.
+     */
+    public function shares(): HasMany
+    {
+        return $this->hasMany(EventShare::class);
     }
 
     /**

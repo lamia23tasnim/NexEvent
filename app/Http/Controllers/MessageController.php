@@ -15,6 +15,14 @@ class MessageController extends Controller
      */
     public function index(Event $event)
     {
+        // Only organizers or confirmed attendees can access group chat
+        if (!Auth::user()->hasRole(\App\Models\User::ROLE_ORGANIZER)) {
+            $isRegistered = $event->registrations()->where('attendee_id', Auth::id())->where('status', 'confirmed')->exists();
+            if (!$isRegistered) {
+                abort(403);
+            }
+        }
+
         $messages = $event->messages()
             ->with('sender')
             ->orderBy('created_at', 'asc')
@@ -34,6 +42,14 @@ class MessageController extends Controller
      */
     public function storeGroup(Request $request, Event $event)
     {
+        // Only organizers or confirmed attendees can post to group chat
+        if (!Auth::user()->hasRole(\App\Models\User::ROLE_ORGANIZER)) {
+            $isRegistered = $event->registrations()->where('attendee_id', Auth::id())->where('status', 'confirmed')->exists();
+            if (!$isRegistered) {
+                abort(403);
+            }
+        }
+
         $validated = $request->validate([
             'message' => 'required|string|max:1000',
         ]);

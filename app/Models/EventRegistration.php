@@ -21,14 +21,11 @@ class EventRegistration extends Model
         'notes',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'registered_at' => 'datetime',
-            'checked_in_at' => 'datetime',
-            'cancelled_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'registered_at' => 'datetime',
+        'checked_in_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+    ];
 
     /**
      * Get the event.

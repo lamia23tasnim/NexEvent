@@ -1,42 +1,59 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl">Add Speaker</h2>
+        <h2 class="font-semibold text-xl text-gray-900">Add Speaker</h2>
     </x-slot>
 
     <div class="py-12">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white p-6 rounded shadow">
-                <form method="POST" action="{{ route('speakers.store') }}">
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <form method="POST" action="{{ route('speakers.store') }}" enctype="multipart/form-data">
                     @csrf
 
-                    <div class="mb-4">
-                        <label class="block text-sm">Name</label>
-                        <input name="name" required class="mt-1 w-full border rounded px-3 py-2" />
+                    <!-- Name -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                        <input name="name" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent @error('name') border-red-500 @enderror" value="{{ old('name') }}" />
+                        @error('name')<span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>@enderror
                     </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm">Title</label>
-                        <input name="title" class="mt-1 w-full border rounded px-3 py-2" />
+                    <!-- Title -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Job Title</label>
+                        <input name="title" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent @error('title') border-red-500 @enderror" value="{{ old('title') }}" />
+                        @error('title')<span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>@enderror
                     </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm">Company</label>
-                        <input name="company" class="mt-1 w-full border rounded px-3 py-2" />
+                    <!-- Company -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Company</label>
+                        <input name="company" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent @error('company') border-red-500 @enderror" value="{{ old('company') }}" />
+                        @error('company')<span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>@enderror
                     </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm">Bio</label>
-                        <textarea name="bio" class="mt-1 w-full border rounded px-3 py-2"></textarea>
+                    <!-- Bio -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                        <textarea name="bio" rows="5" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent @error('bio') border-red-500 @enderror">{{ old('bio') }}</textarea>
+                        <p class="text-sm text-gray-500 mt-1">Share a brief biography about this speaker</p>
+                        @error('bio')<span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>@enderror
                     </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm">Photo URL</label>
-                        <input name="photo_url" class="mt-1 w-full border rounded px-3 py-2" />
+                    <!-- Photo Upload -->
+                    <div class="mb-8">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Photo</label>
+                        <input name="photo" type="file" accept="image/*" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent @error('photo') border-red-500 @enderror" />
+                        <p class="text-sm text-gray-500 mt-1">Upload a speaker photo (max 10MB)</p>
+                        @error('photo')<span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>@enderror
                     </div>
 
-                    <div class="flex space-x-2">
-                        <button class="bg-indigo-600 text-white px-4 py-2 rounded">Create</button>
-                        <a href="{{ route('speakers.index') }}" class="px-4 py-2 border rounded">Cancel</a>
+                    <!-- Actions -->
+                    <div class="flex gap-4 pt-6 border-t">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition">
+                            Add Speaker
+                        </button>
+                        <a href="{{ route('speakers.index') }}" class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg font-medium transition">
+                            Cancel
+                        </a>
                     </div>
                 </form>
             </div>

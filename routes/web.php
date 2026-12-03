@@ -13,6 +13,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\EventShareController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -30,10 +31,69 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // ---------------------------
+// Organizer Routes (MUST BE BEFORE PUBLIC ROUTES)
+// ---------------------------
+Route::middleware(['auth', 'verified', 'role:' . User::ROLE_ORGANIZER])->group(function () {
+
+    // Organizer hub
+    Route::get('/organizer/hub', function () {
+        return view('roles.organizer');
+    })->name('organizer.hub');
+
+    // Event management - MUST BE BEFORE public routes
+    Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
+    Route::post('/events', [EventController::class, 'store'])->name('events.store');
+    Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+    Route::patch('/events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+
+    // Speakers management
+    Route::prefix('speakers')->group(function () {
+        Route::get('/', [\App\Http\Controllers\SpeakerController::class, 'index'])->name('speakers.index');
+        Route::get('/create', [\App\Http\Controllers\SpeakerController::class, 'create'])->name('speakers.create');
+        Route::post('/', [\App\Http\Controllers\SpeakerController::class, 'store'])->name('speakers.store');
+        Route::get('/{speaker}/edit', [\App\Http\Controllers\SpeakerController::class, 'edit'])->name('speakers.edit');
+        Route::patch('/{speaker}', [\App\Http\Controllers\SpeakerController::class, 'update'])->name('speakers.update');
+        Route::delete('/{speaker}', [\App\Http\Controllers\SpeakerController::class, 'destroy'])->name('speakers.destroy');
+    });
+
+    // Check-in routes
+    Route::prefix('event/{event}/checkin')->group(function () {
+        Route::get('/', [CheckinController::class, 'show'])->name('checkin.show');
+        Route::post('/', [CheckinController::class, 'checkin'])->name('checkin.checkin');
+        Route::delete('/{attendeeId}', [CheckinController::class, 'undoCheckin'])->name('checkin.undo');
+        Route::get('/export', [CheckinController::class, 'exportCsv'])->name('checkin.export-csv');
+    });
+
+    // -----------------------
+    // Announcements
+    // -----------------------
+    Route::prefix('events/{event}/announcements')->group(function () {
+        Route::get('/', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('/create', [AnnouncementController::class, 'create'])->name('announcements.create');
+        Route::post('/', [AnnouncementController::class, 'store'])->name('announcements.store');
+        Route::get('/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        Route::patch('/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::delete('/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+    });
+
+    // -----------------------
+    // Event Resources (organizer: create/store/delete)
+    // Index/show/download are available to authenticated users (see below)
+    // -----------------------
+    Route::prefix('events/{event}/resources')->group(function () {
+        Route::get('/create', [EventResourceController::class, 'create'])->name('events.resources.create');
+        Route::post('/', [EventResourceController::class, 'store'])->name('events.resources.store');
+        Route::delete('/{resource}', [EventResourceController::class, 'destroy'])->name('events.resources.destroy');
+    });
+});
+
+// ---------------------------
 // Public Event Routes
 // ---------------------------
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+Route::post('/events/{event}/share', [EventShareController::class, 'store'])->name('events.share');
 
 // ---------------------------
 // Search Routes (Public)
@@ -108,6 +168,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // -----------------------
+    // Event Resources (attendees & authenticated users)
+    // -----------------------
+    Route::get('/events/{event}/resources', [EventResourceController::class, 'index'])->name('events.resources.index');
+    Route::get('/events/{event}/resources/{resource}', [EventResourceController::class, 'show'])->name('events.resources.show');
+    Route::get('/events/{event}/resources/{resource}/download', [EventResourceController::class, 'download'])->name('events.resources.download');
+
+    // -----------------------
+    // Group Chat (Event Messages) - authenticated users can access group chat for events
+    // -----------------------
+    Route::prefix('events/{event}/messages')->group(function () {
+        Route::get('/', [MessageController::class, 'index'])->name('events.messages.index');
+        Route::post('/', [MessageController::class, 'storeGroup'])->name('events.messages.store');
+    });
+
+    // -----------------------
     // Wishlist
     // -----------------------
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
@@ -140,76 +215,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Certificates
     // -----------------------
     Route::post('/events/{event}/certificates/generate', [CertificateController::class, 'generate'])->name('certificates.generate');
+    // Organizer can generate a certificate for any checked-in attendee
+    Route::post('/events/{event}/certificates/generate/{user}', [\App\Http\Controllers\CertificateController::class, 'generateForUser'])->name('certificates.generateForUser');
+    Route::get('/events/{event}/certificates/my', [CertificateController::class, 'myCertificate'])->name('certificates.my');
+    Route::get('/my-certificates', [CertificateController::class, 'mine'])->name('certificates.mine');
+    Route::get('/events/{event}/certificates', [CertificateController::class, 'listByEvent'])->name('certificates.list');
     Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
     Route::get('/certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificates.download');
-});
 
-// ---------------------------
-// Organizer Routes
-// ---------------------------
-Route::middleware(['auth', 'verified', 'role:' . User::ROLE_ORGANIZER])->group(function () {
-
-    // Organizer hub
-    Route::get('/organizer/hub', function () {
-        return view('roles.organizer');
-    })->name('organizer.hub');
-
-    // Event management
-    Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
-    Route::post('/events', [EventController::class, 'store'])->name('events.store');
-    Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
-    Route::patch('/events/{event}', [EventController::class, 'update'])->name('events.update');
-    Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
-
-    // Speakers management
-    Route::prefix('speakers')->group(function () {
-        Route::get('/', [\App\Http\Controllers\SpeakerController::class, 'index'])->name('speakers.index');
-        Route::get('/create', [\App\Http\Controllers\SpeakerController::class, 'create'])->name('speakers.create');
-        Route::post('/', [\App\Http\Controllers\SpeakerController::class, 'store'])->name('speakers.store');
-        Route::get('/{speaker}/edit', [\App\Http\Controllers\SpeakerController::class, 'edit'])->name('speakers.edit');
-        Route::patch('/{speaker}', [\App\Http\Controllers\SpeakerController::class, 'update'])->name('speakers.update');
-        Route::delete('/{speaker}', [\App\Http\Controllers\SpeakerController::class, 'destroy'])->name('speakers.destroy');
-    });
-
-    // Check-in routes
-    Route::prefix('event/{event}/checkin')->group(function () {
-        Route::get('/', [CheckinController::class, 'show'])->name('checkin.show');
-        Route::post('/', [CheckinController::class, 'checkin'])->name('checkin.checkin');
-        Route::delete('/{attendeeId}', [CheckinController::class, 'undoCheckin'])->name('checkin.undo');
-        Route::get('/export', [CheckinController::class, 'exportCsv'])->name('checkin.export-csv');
-    });
-
-    // -----------------------
-    // Announcements
-    // -----------------------
-    Route::prefix('events/{event}/announcements')->group(function () {
-        Route::get('/', [AnnouncementController::class, 'index'])->name('announcements.index');
-        Route::get('/create', [AnnouncementController::class, 'create'])->name('announcements.create');
-        Route::post('/', [AnnouncementController::class, 'store'])->name('announcements.store');
-        Route::get('/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
-        Route::patch('/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
-        Route::delete('/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
-    });
-
-    // -----------------------
-    // Event Resources
-    // -----------------------
-    Route::prefix('events/{event}/resources')->group(function () {
-        Route::get('/', [EventResourceController::class, 'index'])->name('events.resources.index');
-        Route::get('/create', [EventResourceController::class, 'create'])->name('events.resources.create');
-        Route::post('/', [EventResourceController::class, 'store'])->name('events.resources.store');
-        Route::get('/{resource}', [EventResourceController::class, 'show'])->name('events.resources.show');
-        Route::get('/{resource}/download', [EventResourceController::class, 'download'])->name('events.resources.download');
-        Route::delete('/{resource}', [EventResourceController::class, 'destroy'])->name('events.resources.destroy');
-    });
-
-    // -----------------------
-    // Group Chat (Event Messages)
-    // -----------------------
-    Route::prefix('events/{event}/messages')->group(function () {
-        Route::get('/', [MessageController::class, 'index'])->name('events.messages.index');
-        Route::post('/', [MessageController::class, 'storeGroup'])->name('events.messages.store');
-    });
+    // Attendee self-checkin (allows attendees to check themselves in)
+    Route::post('/events/{event}/checkin/self', [\App\Http\Controllers\CheckinController::class, 'selfCheckin'])->name('checkin.self');
 });
 
 // ---------------------------

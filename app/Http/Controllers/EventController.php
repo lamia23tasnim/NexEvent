@@ -16,7 +16,22 @@ class EventController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Event::where('status', 'published');
+        $query = Event::query();
+
+        // By default show published events to public users. Organizers see their events too.
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            $query->where('status', 'published');
+        } else {
+            $user = \Illuminate\Support\Facades\Auth::user();
+            if ($user->hasRole(\App\Models\User::ROLE_ORGANIZER)) {
+                $query->where(function($q) use ($user) {
+                    $q->where('status', 'published')
+                      ->orWhere('organizer_id', $user->id);
+                });
+            } else {
+                $query->where('status', 'published');
+            }
+        }
 
         // Search functionality
         if ($request->has('q') && $request->q) {
@@ -105,6 +120,7 @@ class EventController extends Controller
 
         $event->load(['organizer', 'tags', 'sessions.speakers', 'announcements.user', 
                      'resources.user', 'comments.user', 'reviews.user', 'checkins']);
+        $event->loadCount('shares');
 
         $inWishlist = Auth::check() ? 
             \App\Models\Wishlist::where('user_id', Auth::id())
@@ -132,8 +148,8 @@ class EventController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'start_date' => 'required|date_format:Y-m-d H:i',
-            'end_date' => 'required|date_format:Y-m-d H:i|after:start_date',
+            'start_date' => 'required|date_format:Y-m-d\\TH:i',
+            'end_date' => 'required|date_format:Y-m-d\\TH:i|after:start_date',
             'location' => 'required|string|max:255',
             'category' => 'nullable|string|max:255',
             'max_attendees' => 'nullable|integer|min:1',
@@ -162,7 +178,7 @@ class EventController extends Controller
             'visibility' => $validated['visibility'],
             'invite_code' => $inviteCode,
             'organizer_id' => Auth::id(),
-            'status' => 'draft',
+            'status' => 'published',
         ]);
 
         // Handle tags
@@ -204,8 +220,8 @@ class EventController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'start_date' => 'required|date_format:Y-m-d H:i',
-            'end_date' => 'required|date_format:Y-m-d H:i|after:start_date',
+            'start_date' => 'required|date_format:Y-m-d\\TH:i',
+            'end_date' => 'required|date_format:Y-m-d\\TH:i|after:start_date',
             'location' => 'required|string|max:255',
             'category' => 'nullable|string|max:255',
             'max_attendees' => 'nullable|integer|min:1',

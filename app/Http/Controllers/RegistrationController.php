@@ -93,8 +93,7 @@ class RegistrationController extends Controller
     public function myRegistrations()
     {
         $registrations = EventRegistration::where('attendee_id', Auth::id())
-            ->where('status', 'confirmed')
-            ->with('event')
+            ->with('event', 'ticket')
             ->orderBy('registered_at', 'desc')
             ->paginate(10);
 

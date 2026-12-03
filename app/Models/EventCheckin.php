@@ -18,12 +18,9 @@ class EventCheckin extends Model
         'notes',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'checked_in_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'checked_in_at' => 'datetime',
+    ];
 
     /**
      * Get the event.
